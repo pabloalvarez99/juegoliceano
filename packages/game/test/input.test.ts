@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { KeyboardController } from '../src/input/keyboard.js';
+import { sampleToCommand } from '../src/input/index.js';
 import { PowerMeter } from '../src/input/power.js';
 
 describe('keyboard mapping', () => {
@@ -11,9 +12,18 @@ describe('keyboard mapping', () => {
     keyboard.keyDown('KeyL', false);
     const sample = keyboard.sample({ attacking: false, dtMs: 16 });
     expect(sample.move.x).toBeCloseTo(Math.SQRT1_2);
-    expect(sample.move.z).toBeCloseTo(-Math.SQRT1_2);
+    expect(sample.move.z).toBeCloseTo(Math.SQRT1_2);
     expect(sample.sprint).toBe(true);
     expect(sample.action?.kind).toBe('tackle');
+  });
+
+  it('maps screen-up to the broadcast camera direction in PlayerCommand.move', () => {
+    const keyboard = new KeyboardController();
+    keyboard.keyDown('KeyW', false);
+
+    const command = sampleToCommand(keyboard.sample({ attacking: false, dtMs: 16 }));
+
+    expect(command.move).toEqual({ x: 0, z: 1 });
   });
 
   it('charges while held and executes when released', () => {

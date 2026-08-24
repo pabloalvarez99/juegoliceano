@@ -123,7 +123,10 @@ function locomotion(p: PlayerPose, input: PoseInput, key: string): void {
 
   const bob = BOB_AMPLITUDE[key] ?? 0.04;
   p.rootY = -bob * (0.5 - 0.5 * Math.cos(2 * theta));
-  p.lean = 0.05 + clamp(input.speed * 0.032, 0, 0.32);
+  const leanBase = key === 'walk' ? 0.025 : key === 'run' ? 0.035 : 0.045;
+  const leanRate = key === 'walk' ? 0.018 : key === 'run' ? 0.027 : 0.032;
+  const leanMax = key === 'walk' ? 0.16 : key === 'run' ? 0.25 : 0.32;
+  p.lean = leanBase + clamp(input.speed * leanRate, 0, leanMax - leanBase);
   p.torsoTwist = -s * amp * 0.18;
   p.headPitch = -p.lean * 0.55;
 }
@@ -316,7 +319,7 @@ export function solvePose(input: PoseInput, out: PlayerPose = createPose()): Pla
 
   // Banking into a turn is added on top of whatever the animation asked for,
   // and only while the player is actually carrying speed.
-  const banking = clamp(input.turnRate, -6, 6) * clamp(input.speed, 0, 9) * 0.026;
-  p.bank += clamp(banking, -0.42, 0.42);
+  const banking = clamp(input.turnRate, -6, 6) * clamp(input.speed, 0, 9) * (input.anim === 'walk' ? 0.014 : 0.022);
+  p.bank += clamp(banking, -0.34, 0.34);
   return p;
 }

@@ -51,7 +51,10 @@ export class KeyboardController {
   sample(context: InputContext): InputSample {
     this.meter.update(context.dtMs);
     const x = Number(this.active('moveRight')) - Number(this.active('moveLeft'));
-    const z = Number(this.active('moveDown')) - Number(this.active('moveUp'));
+    // The broadcast camera sits on the negative-z touchline, so +z is the
+    // direction that appears up on screen. Keep keyboard movement in that
+    // camera-facing convention before handing it to PlayerCommand.move.
+    const z = Number(this.active('moveUp')) - Number(this.active('moveDown'));
     const direction = normalize({ x, z });
     const sample: InputSample = {
       move: { x: clamp(direction.x, -1, 1), z: clamp(direction.z, -1, 1) },
