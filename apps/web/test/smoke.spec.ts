@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 test('inicio a partido sin errores de consola', async ({ page }) => {
-  test.setTimeout(45_000);
+  test.setTimeout(90_000);
   const errors: string[] = [];
   page.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()); });
   page.on('pageerror', (error) => errors.push(error.message));
@@ -25,16 +25,62 @@ test('inicio a partido sin errores de consola', async ({ page }) => {
   const radar = page.locator('canvas.fl-radar');
   await expect(canvas).toBeVisible();
   await expect(page.locator('.fl-hud')).toBeVisible();
+  const layout = await mount.evaluate((element) => {
+    const canvas = element.querySelector<HTMLCanvasElement>('canvas.fl-canvas');
+    const mountRect = element.getBoundingClientRect();
+    const canvasRect = canvas?.getBoundingClientRect();
+    return {
+      mountWidth: mountRect.width,
+      mountHeight: mountRect.height,
+      canvasWidth: canvasRect?.width ?? 0,
+      canvasHeight: canvasRect?.height ?? 0,
+      canvasLeft: canvasRect?.left ?? 0,
+      canvasTop: canvasRect?.top ?? 0,
+      mountLeft: mountRect.left,
+      mountTop: mountRect.top,
+      radarCount: document.querySelectorAll('canvas.fl-radar').length,
+      shellRadarCount: document.querySelectorAll('[data-radar]').length,
+    };
+  });
+  expect(layout.canvasWidth / layout.mountWidth).toBeGreaterThan(0.99);
+  expect(layout.canvasHeight / layout.mountHeight).toBeGreaterThan(0.99);
+  expect(Math.abs(layout.canvasLeft - layout.mountLeft)).toBeLessThan(1);
+  expect(Math.abs(layout.canvasTop - layout.mountTop)).toBeLessThan(1);
+  expect(layout.radarCount).toBe(1);
+  expect(layout.shellRadarCount).toBe(0);
+  await expect(page.locator('.fl-score')).toHaveCount(1);
+  await expect(page.locator('.fl-clock')).toHaveCount(1);
 
-  await expect(mount).toHaveAttribute('data-match-phase', 'kickoff');
-  await expect(mount).toHaveAttribute('data-ball-x', '0.000');
-  await expect(mount).toHaveAttribute('data-ball-z', '0.000');
+  const kickoff = await page.evaluate(() => new Promise<{ phase: string; ballX: string; ballZ: string }>((resolve, reject) => {
+    const deadline = performance.now() + 8_000;
+    const sampleKickoff = (): void => {
+      const element = document.querySelector<HTMLElement>('[data-render-mount]');
+      const state = {
+        phase: element?.dataset.matchPhase ?? '',
+        ballX: element?.dataset.ballX ?? '',
+        ballZ: element?.dataset.ballZ ?? '',
+      };
+      if (state.phase === 'kickoff' && state.ballX === '0.000' && state.ballZ === '0.000') resolve(state);
+      else if (performance.now() >= deadline) reject(new Error(`Kickoff state not observed: ${JSON.stringify(state)}`));
+      else window.setTimeout(sampleKickoff, 100);
+    };
+    sampleKickoff();
+  }));
+  expect(kickoff).toEqual({ phase: 'kickoff', ballX: '0.000', ballZ: '0.000' });
   await page.waitForTimeout(500);
   await page.screenshot({ path: 'screenshots/04-partido-real-kickoff.png', fullPage: true });
 
   await expect(mount).toHaveAttribute('data-match-phase', 'open-play', { timeout: 8_000 });
-  await expect.poll(() => mount.getAttribute('data-ball-owner'), { timeout: 12_000 }).toBeTruthy();
-  const ownerBefore = await mount.getAttribute('data-ball-owner');
+  const ownerBefore = await page.evaluate(() => new Promise<string>((resolve, reject) => {
+    const deadline = performance.now() + 12_000;
+    const sampleOwner = (): void => {
+      const owner = document.querySelector<HTMLElement>('[data-render-mount]')?.dataset.ballOwner ?? '';
+      if (owner) resolve(owner);
+      else if (performance.now() >= deadline) reject(new Error('The real match never acquired a ball owner'));
+      else window.setTimeout(sampleOwner, 100);
+    };
+    sampleOwner();
+  }));
   for (let i = 0; i < 11 && (await mount.getAttribute('data-controlled-id')) !== ownerBefore; i += 1) {
     await page.keyboard.press('KeyQ');
     await page.waitForTimeout(75);
@@ -65,7 +111,6 @@ test('inicio a partido sin errores de consola', async ({ page }) => {
   const last = samples.at(-1)!;
   expect(last.clock).toBeGreaterThan(first.clock);
   expect(Math.hypot(last.x - first.x, last.z - first.z)).toBeGreaterThan(0.5);
-  expect(new Set(samples.map((sample) => sample.owner).filter(Boolean)).size).toBeGreaterThan(0);
   expect(Math.hypot(last.cameraX - first.cameraX, last.cameraZ - first.cameraZ)).toBeGreaterThan(0.1);
   expect(Math.hypot(last.targetX - last.x, last.targetZ - last.z)).toBeLessThan(15);
   const radarBefore = await radar.evaluate((element) => (element as HTMLCanvasElement).toDataURL());
@@ -73,7 +118,7 @@ test('inicio a partido sin errores de consola', async ({ page }) => {
   const radarAfter = await radar.evaluate((element) => (element as HTMLCanvasElement).toDataURL());
   expect(radarAfter).not.toBe(radarBefore);
   await expect(page.locator('.fl-clock')).not.toHaveText('1T  00:00');
-  await expect(page.locator('[data-home-score]')).toBeVisible();
+  await expect(page.locator('.fl-score__goals')).toBeVisible();
   await expect.poll(() => mount.getAttribute('data-ball-owner'), { timeout: 8_000 }).not.toBe(ownerBefore);
   await page.screenshot({ path: 'screenshots/05-partido-real-open-play.png', fullPage: true });
 

@@ -57,6 +57,7 @@ class ThreeRenderer implements Renderer {
   private height = 720;
   private oldHostPosition = '';
   private deterministicHarness = false;
+  private resizeObserver: ResizeObserver | null = null;
 
   async mount(el: HTMLElement, config: MatchConfig): Promise<void> {
     if (this.host) this.dispose();
@@ -80,7 +81,7 @@ class ThreeRenderer implements Renderer {
     this.webgl.toneMappingExposure = 1.12;
     this.webgl.shadowMap.enabled = true;
     this.webgl.shadowMap.type = THREE.PCFSoftShadowMap;
-    this.webgl.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+    this.webgl.setPixelRatio(this.pixelRatio());
     this.webgl.domElement.className = 'fl-canvas';
     Object.assign(this.webgl.domElement.style, { width: '100%', height: '100%', display: 'block' });
     el.append(this.webgl.domElement);
@@ -104,6 +105,12 @@ class ThreeRenderer implements Renderer {
     el.append(this.hud.root);
     const bounds = el.getBoundingClientRect();
     this.resize(Math.max(1, Math.round(bounds.width || this.width)), Math.max(1, Math.round(bounds.height || this.height)));
+    this.resizeObserver = new ResizeObserver((entries) => {
+      const entry = entries[0];
+      if (!entry) return;
+      this.resize(Math.max(1, Math.round(entry.contentRect.width)), Math.max(1, Math.round(entry.contentRect.height)));
+    });
+    this.resizeObserver.observe(el);
     this.lastNow = performance.now();
     this.firstFrame = true;
   }
@@ -172,7 +179,10 @@ class ThreeRenderer implements Renderer {
   resize(width: number, height: number): void {
     this.width = Math.max(1, Math.floor(width));
     this.height = Math.max(1, Math.floor(height));
-    this.webgl?.setSize(this.width, this.height, false);
+    if (this.webgl) {
+      this.webgl.setPixelRatio(this.pixelRatio());
+      this.webgl.setSize(this.width, this.height, false);
+    }
     if (this.camera) {
       this.camera.aspect = this.width / this.height;
       this.camera.updateProjectionMatrix();
@@ -181,6 +191,8 @@ class ThreeRenderer implements Renderer {
   }
 
   dispose(): void {
+    this.resizeObserver?.disconnect();
+    this.resizeObserver = null;
     for (const rig of this.players.values()) disposePlayerRig(rig);
     this.players.clear();
     if (this.scene) {
@@ -212,6 +224,10 @@ class ThreeRenderer implements Renderer {
     this.replay = null;
     this.firstFrame = true;
     this.deterministicHarness = false;
+  }
+
+  private pixelRatio(): number {
+    return Math.min(window.devicePixelRatio || 1, 1.5);
   }
 
   private createPlayers(config: MatchConfig): void {

@@ -34,7 +34,7 @@ pnpm --filter @futbol/web smoke
 
 El smoke de Playwright recorre los menús, monta Three.js, verifica saque de centro, avance del reloj, movimiento y posesión del balón, seguimiento de cámara, radar, marcador y ausencia de errores de consola. También guarda capturas en [`apps/web/screenshots/`](apps/web/screenshots/).
 
-La medición del partido real en Chromium headless da **9.7 FPS** en este entorno. El límite es WebGL por software (sin GPU disponible), más 22 rigs de jugadores, sombras, interpolación y HUD; no representa el techo de un navegador con GPU. El bundle avisa además de un chunk Three.js de más de 500 kB.
+La medición del partido real a canvas completo en Chromium headless da **3.3 FPS** en este entorno. El límite es WebGL por software (sin GPU disponible), más 22 rigs de jugadores, sombras, interpolación y HUD; no representa el techo de un navegador con GPU. El bundle avisa además de un chunk Three.js de más de 500 kB.
 
 ## Arquitectura
 

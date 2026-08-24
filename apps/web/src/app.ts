@@ -244,11 +244,9 @@ export class FutbolLibreApp {
     const away = getClub(this.settings.awayClubId);
     this.shell(`
       <section class="match-screen" data-testid="match-screen">
-        <div class="scorebar"><span class="team-chip"><i style="--club:${home.colors.primary}"></i>${home.shortName}</span><strong><b data-home-score>0</b><small data-clock>00:00</small><b data-away-score>0</b></strong><span class="team-chip away">${away.shortName}<i style="--club:${away.colors.primary}"></i></span></div>
         <button class="pause-button" data-pause aria-label="Pausar partido">Ⅱ</button>
         <div class="match-stage">
           <div class="stadium-glow"></div><div class="broadcast-field"><div class="render-mount" data-render-mount></div></div>
-          <div class="radar" data-radar></div>
           <div class="power-wrap"><span>POTENCIA</span><div class="power-track"><i data-power></i></div></div>
           <div class="match-help"><span><kbd>J</kbd> Pase</span><span><kbd>K</kbd> Filtrado</span><span><kbd>I</kbd> Centro</span><span><kbd>L</kbd> Tiro</span><span><kbd>Q</kbd> Cambiar</span></div>
         </div>
@@ -286,15 +284,7 @@ export class FutbolLibreApp {
       mount.dataset.controlledId = controlledId ?? '';
     }
     if (!this.loop?.isPaused && snapshot.possession) this.possessionTicks[snapshot.possession]++;
-    const homeScore = this.root.querySelector('[data-home-score]'); if (homeScore) homeScore.textContent = String(snapshot.score.home);
-    const awayScore = this.root.querySelector('[data-away-score]'); if (awayScore) awayScore.textContent = String(snapshot.score.away);
-    const seconds = Math.floor(snapshot.clockMs / 1000);
-    const clock = this.root.querySelector('[data-clock]'); if (clock) clock.textContent = `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
     const bar = this.root.querySelector<HTMLElement>('[data-power]'); if (bar) bar.style.width = `${power * 100}%`;
-    const radar = this.root.querySelector<HTMLElement>('[data-radar]');
-    if (radar && snapshot.tick % 3 === 0) {
-      radar.innerHTML = snapshot.players.map((player) => `<i class="radar-player ${player.team} ${player.id === controlledId ? 'controlled' : ''}" style="--x:${(player.pos.z / 68 + 0.5) * 100}%;--y:${(0.5 - player.pos.x / 105) * 100}%"></i>`).join('') + `<b class="radar-ball" style="--x:${(snapshot.ball.pos.z / 68 + 0.5) * 100}%;--y:${(0.5 - snapshot.ball.pos.x / 105) * 100}%"></b>`;
-    }
   }
 
   private togglePause(): void {
