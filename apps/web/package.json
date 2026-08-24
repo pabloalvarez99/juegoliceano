@@ -12,7 +12,9 @@
   },
   "dependencies": {
     "@futbol/core": "workspace:*",
-    "@futbol/game": "workspace:*"
+    "@futbol/game": "workspace:*",
+    "@futbol/match": "workspace:*",
+    "@futbol/render": "workspace:*"
   },
   "devDependencies": {
     "@playwright/test": "^1.55.0",

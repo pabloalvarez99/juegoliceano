@@ -148,6 +148,10 @@ class ThreeRenderer implements Renderer {
     const renderTime = this.deterministicHarness ? this.frame.tick * DT : now / 1000;
     this.updateScene(elapsed, renderTime);
     this.updateCamera(elapsed);
+    this.webgl.domElement.dataset.cameraX = this.camera.position.x.toFixed(3);
+    this.webgl.domElement.dataset.cameraZ = this.camera.position.z.toFixed(3);
+    this.webgl.domElement.dataset.cameraTargetX = this.director.pose.target.x.toFixed(3);
+    this.webgl.domElement.dataset.cameraTargetZ = this.director.pose.target.z.toFixed(3);
     this.hud?.update(this.frame, this.controlledId, this.camera, { width: this.width, height: this.height });
     this.webgl.render(this.scene, this.camera);
   }

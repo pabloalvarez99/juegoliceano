@@ -1,7 +1,7 @@
 import type { MatchConfig, MatchEngine, Renderer } from '@futbol/core';
-import { createStubEngine, createStubRenderer } from '@futbol/game/dev-stub';
+import { createMatchEngine } from '@futbol/match';
+import { createRenderer } from '@futbol/render';
 
-/** The only provisional integration point. Replace these factories after milestone 1. */
 export function wireMatch(config: MatchConfig): { engine: MatchEngine; renderer: Renderer } {
-  return { engine: createStubEngine(config), renderer: createStubRenderer() };
+  return { engine: createMatchEngine(config), renderer: createRenderer() };
 }

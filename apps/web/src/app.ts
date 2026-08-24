@@ -247,7 +247,7 @@ export class FutbolLibreApp {
         <div class="scorebar"><span class="team-chip"><i style="--club:${home.colors.primary}"></i>${home.shortName}</span><strong><b data-home-score>0</b><small data-clock>00:00</small><b data-away-score>0</b></strong><span class="team-chip away">${away.shortName}<i style="--club:${away.colors.primary}"></i></span></div>
         <button class="pause-button" data-pause aria-label="Pausar partido">Ⅱ</button>
         <div class="match-stage">
-          <div class="stadium-glow"></div><div class="broadcast-field"><div class="render-mount" data-render-mount></div><div class="field-message"><span>RENDER PROVISIONAL</span><b>El motor y la cámara finales se conectan en integración</b></div></div>
+          <div class="stadium-glow"></div><div class="broadcast-field"><div class="render-mount" data-render-mount></div></div>
           <div class="radar" data-radar></div>
           <div class="power-wrap"><span>POTENCIA</span><div class="power-track"><i data-power></i></div></div>
           <div class="match-help"><span><kbd>J</kbd> Pase</span><span><kbd>K</kbd> Filtrado</span><span><kbd>I</kbd> Centro</span><span><kbd>L</kbd> Tiro</span><span><kbd>Q</kbd> Cambiar</span></div>
@@ -274,6 +274,17 @@ export class FutbolLibreApp {
 
   private updateMatchHud(snapshot: MatchSnapshot, power: number, controlledId: string | null): void {
     this.matchSnapshot = snapshot;
+    const mount = this.root.querySelector<HTMLElement>('[data-render-mount]');
+    if (mount) {
+      mount.dataset.matchTick = String(snapshot.tick);
+      mount.dataset.matchClockMs = String(snapshot.clockMs);
+      mount.dataset.matchPhase = snapshot.phase;
+      mount.dataset.ballX = snapshot.ball.pos.x.toFixed(3);
+      mount.dataset.ballZ = snapshot.ball.pos.z.toFixed(3);
+      mount.dataset.ballOwner = snapshot.ball.ownerId ?? '';
+      mount.dataset.possession = snapshot.possession ?? '';
+      mount.dataset.controlledId = controlledId ?? '';
+    }
     if (!this.loop?.isPaused && snapshot.possession) this.possessionTicks[snapshot.possession]++;
     const homeScore = this.root.querySelector('[data-home-score]'); if (homeScore) homeScore.textContent = String(snapshot.score.home);
     const awayScore = this.root.querySelector('[data-away-score]'); if (awayScore) awayScore.textContent = String(snapshot.score.away);

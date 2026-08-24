@@ -23,6 +23,12 @@ importers:
       '@futbol/game':
         specifier: workspace:*
         version: link:../../packages/game
+      '@futbol/match':
+        specifier: workspace:*
+        version: link:../../packages/match
+      '@futbol/render':
+        specifier: workspace:*
+        version: link:../../packages/render
     devDependencies:
       '@playwright/test':
         specifier: ^1.55.0
