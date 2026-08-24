@@ -1,6 +1,6 @@
 import { DT } from '@futbol/core';
 import type { CameraMode, MatchSnapshot, Renderer } from '@futbol/core';
-import { createStubEngine, createStubTeams } from '@futbol/core/stub';
+import { createStubEngine, createStubTeams } from '../../core/src/stub.js';
 import { createRenderer } from './index.js';
 
 declare global {
