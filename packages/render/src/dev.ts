@@ -29,6 +29,7 @@ let previous: MatchSnapshot = engine.snapshot();
 let next: MatchSnapshot = engine.step(new Map());
 let accumulator = 0;
 let last = performance.now();
+const smokeMode = new URLSearchParams(window.location.search).has('smoke');
 
 function frame(now: number): void {
   accumulator += Math.min(100, now - last);
@@ -42,10 +43,22 @@ function frame(now: number): void {
   window.__futbolReady = true;
   requestAnimationFrame(frame);
 }
-requestAnimationFrame(frame);
+if (smokeMode) {
+  // A fixed scene makes the committed visual evidence byte-stable across
+  // repeated smoke runs, while the normal harness remains real-time.
+  for (let tick = next.tick; tick < 181; tick += 1) {
+    previous = next;
+    next = engine.step(new Map());
+  }
+  renderer.render(previous, next, 0.5);
+  window.__futbolReady = true;
+} else {
+  requestAnimationFrame(frame);
+}
 
 const setCamera = (mode: CameraMode): void => {
   renderer.setCamera(mode);
+  if (smokeMode) renderer.render(previous, next, 0.5);
   for (const button of document.querySelectorAll<HTMLButtonElement>('[data-camera]')) {
     button.classList.toggle('is-active', button.dataset.camera === mode);
   }

@@ -56,6 +56,7 @@ class ThreeRenderer implements Renderer {
   private width = 1280;
   private height = 720;
   private oldHostPosition = '';
+  private deterministicHarness = false;
 
   async mount(el: HTMLElement, config: MatchConfig): Promise<void> {
     if (this.host) this.dispose();
@@ -67,12 +68,12 @@ class ThreeRenderer implements Renderer {
 
     this.scene = new THREE.Scene();
     createWorld(this.scene);
-    const preserveDrawingBuffer = new URLSearchParams(window.location.search).has('smoke');
+    this.deterministicHarness = new URLSearchParams(window.location.search).has('smoke');
     this.webgl = new THREE.WebGLRenderer({
       antialias: true,
       alpha: false,
       powerPreference: 'high-performance',
-      preserveDrawingBuffer,
+      preserveDrawingBuffer: this.deterministicHarness,
     });
     this.webgl.outputColorSpace = THREE.SRGBColorSpace;
     this.webgl.toneMapping = THREE.ACESFilmicToneMapping;
@@ -110,7 +111,9 @@ class ThreeRenderer implements Renderer {
   render(prev: MatchSnapshot, next: MatchSnapshot, alpha: number): void {
     if (!this.scene || !this.webgl || !this.camera || !this.config) return;
     const now = performance.now();
-    const elapsed = Math.min(0.1, Math.max(0, (now - this.lastNow) / 1000));
+    const elapsed = this.deterministicHarness
+      ? DT
+      : Math.min(0.1, Math.max(0, (now - this.lastNow) / 1000));
     this.lastNow = now;
     this.record(next);
     this.handleGoal(next, now);
@@ -142,7 +145,8 @@ class ThreeRenderer implements Renderer {
       this.frame = interpolateFrame(prev, next, alpha, this.frame, DT);
     }
 
-    this.updateScene(elapsed, now / 1000);
+    const renderTime = this.deterministicHarness ? this.frame.tick * DT : now / 1000;
+    this.updateScene(elapsed, renderTime);
     this.updateCamera(elapsed);
     this.hud?.update(this.frame, this.controlledId, this.camera, { width: this.width, height: this.height });
     this.webgl.render(this.scene, this.camera);
@@ -203,6 +207,7 @@ class ThreeRenderer implements Renderer {
     this.history = [];
     this.replay = null;
     this.firstFrame = true;
+    this.deterministicHarness = false;
   }
 
   private createPlayers(config: MatchConfig): void {
@@ -262,7 +267,9 @@ class ThreeRenderer implements Renderer {
       this.controlledMarker.visible = Boolean(controlled?.onPitch);
       if (controlled) {
         this.controlledMarker.position.set(controlled.x, 0, controlled.z);
-        this.controlledMarker.children[0]!.position.y = 2.72 + Math.sin(time * 4.5) * 0.08;
+        const arrow = this.controlledMarker.children[0]!;
+        arrow.visible = this.director.mode !== 'celebration';
+        arrow.position.y = 2.72 + Math.sin(time * 4.5) * 0.08;
       }
     }
   }
@@ -286,6 +293,9 @@ class ThreeRenderer implements Renderer {
       this.camera.fov = pose.fov;
       this.camera.updateProjectionMatrix();
     }
+    // HUD projection happens before WebGLRenderer.render(), so update the
+    // view matrix here instead of showing labels from the previous camera.
+    this.camera.updateMatrixWorld();
   }
 
   private cameraSubject(): RenderPlayer | null {

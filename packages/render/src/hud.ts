@@ -139,7 +139,7 @@ export class MatchHud {
     this.power.classList.toggle('is-active', charging);
     this.powerFill.style.transform = `scaleX(${charging ? Math.max(0.08, Math.min(1, player.animPhase)) : 0})`;
     this.tag.textContent = name;
-    const screen = new THREE.Vector3(player.x, 2.55, player.z).project(camera);
+    const screen = new THREE.Vector3(player.x, 2.15, player.z).project(camera);
     const onScreen = screen.z > -1 && screen.z < 1 && Math.abs(screen.x) < 1.08 && Math.abs(screen.y) < 1.08;
     this.tag.classList.toggle('is-visible', onScreen);
     this.tag.style.left = `${(screen.x * 0.5 + 0.5) * viewport.width}px`;
