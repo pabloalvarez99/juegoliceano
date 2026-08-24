@@ -1,0 +1,11 @@
+packages:
+  - "packages/*"
+  - "apps/*"
+
+# pnpm 11 reads the build-script allowlist from HERE, not from package.json,
+# and it is a MAP of booleans, not a list.
+allowBuilds:
+  esbuild: true
+  playwright: true
+  playwright-core: true
+  "@playwright/test": true
